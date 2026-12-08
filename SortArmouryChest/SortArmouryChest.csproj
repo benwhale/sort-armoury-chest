@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0.0</Version>
+    <Author>benwhale</Author>
+    <Name>Sort Armoury Chest</Name>
+    <Punchline>Clear out gear you've outgrown without touching your gearsets.</Punchline>
+    <Description>Finds gear in your Armoury Chest that isn't in a gearset and isn't an upgrade for any class you've levelled, and moves it to a retainer, your chocobo saddlebag or the armoire.</Description>
+    <RepoUrl>https://github.com/benwhale/sort-armoury-chest</RepoUrl>
+    <Tags>armoury;inventory;gearset;retainer;saddlebag;armoire</Tags>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>
