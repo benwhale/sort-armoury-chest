@@ -8,6 +8,7 @@
     <Description>Finds gear in your Armoury Chest that isn't in a gearset and isn't an upgrade for any class you've levelled, and moves it to a retainer, your chocobo saddlebag or the armoire.</Description>
     <RepoUrl>https://github.com/benwhale/sort-armoury-chest</RepoUrl>
     <Tags>armoury;inventory;gearset;retainer;saddlebag;armoire</Tags>
+    <IconUrl>https://raw.githubusercontent.com/benwhale/sort-armoury-chest/main/images/icon.png</IconUrl>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 </Project>
