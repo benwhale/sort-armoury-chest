@@ -82,7 +82,7 @@ cd SortArmouryChest
 dotnet build -c Release
 ```
 
-Then in game, open `/xlsettings` → **Experimental** → **Dev Plugin Locations**, add the full path to `SortArmouryChest\bin\x64\Release\SortArmouryChest.dll`, and enable the plugin under `/xlplugins` → **Dev Tools**.
+Then in game, open `/xlsettings` → **Experimental** → **Dev Plugin Locations**, add the full path to `SortArmouryChest\bin\Release\SortArmouryChest.dll`, and enable the plugin under `/xlplugins` → **Dev Tools**.
 
 ## Not tested in game yet
 
