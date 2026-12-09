@@ -4,6 +4,16 @@ A Dalamud plugin for the gear that piles up in your Armoury Chest as you level c
 
 It can also find items in your **glamour dresser** that the armoire would take, and take them out so they can go to the armoire instead.
 
+## Install
+
+Add the plugin repository once, then install from the plugin list (you get updates automatically):
+
+1. In game, type `/xlsettings` and open the **Experimental** tab.
+2. Under **Custom Plugin Repositories**, paste
+   `https://raw.githubusercontent.com/benwhale/dalamud-plugins/main/repo.json`,
+   tick **Enabled**, click **+**, then **Save and Close**.
+3. Type `/xlplugins`, search for **Sort Armoury Chest** and click **Install**.
+
 ## Using it
 
 Type `/sortarmoury`. The **Armoury Chest** tab lists everything it thinks you don't need, each with the reason it's not needed. A collapsed **Keeping** section lists everything else, also with reasons.
@@ -63,7 +73,7 @@ Storing in the dresser costs a glamour prism per item and permanently strips mat
 
 Each move waits until the game confirms it before starting the next. If an item won't move after two tries, it's skipped and listed (hover over "skipped" in the window) rather than stopping the whole run. Moving stops if you close the destination window. The plugin only moves an item from the exact slot it saw it in, and never goes looking for another copy that might belong to a gearset.
 
-## Building
+## Building it yourself
 
 Requires the .NET 10 SDK and Dalamud API 15.
 
@@ -77,6 +87,10 @@ Then in game, open `/xlsettings` → **Experimental** → **Dev Plugin Locations
 ## Not tested in game yet
 
 It compiles against Dalamud 15.0.4.2, but nothing has been tried in game yet. For a first run, try moving a couple of obviously useless items to a retainer, and check `/xllog` if anything looks off.
+
+## Releasing a new version
+
+Push a version tag, e.g. `git tag v1.2.3 && git push origin v1.2.3`. The **Release** Action builds the plugin with that version and publishes a GitHub release with `latest.zip`; the plugin repository picks it up within about 30 minutes.
 
 ## Disclaimer
 
