@@ -214,7 +214,7 @@ public sealed unsafe class MoveQueue
 
     private void Next()
     {
-        nextActionAt = DateTime.UtcNow.AddMilliseconds(delayMs);
+        nextActionAt = Pace.Next(delayMs);
         if (jobs.Count > 0) return;
 
         Status = Failed.Count == 0 ? $"Done: moved {Done}." : $"Done: moved {Done}, skipped {Failed.Count}.";
