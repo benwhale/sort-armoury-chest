@@ -40,6 +40,7 @@ public enum Verdict
     Upgrade,
     Upcoming,
     AlwaysKeep,
+    CosmicTool,
 }
 
 public sealed class SortedItem
@@ -81,6 +82,7 @@ internal sealed class ClassFamily
 /// An item is kept if:
 ///  * it's saved in a gearset (one physical copy per gearset reference), or
 ///  * it's on your always-keep list, or
+///  * it's a Cosmic Exploration relic tool you haven't finished, or
 ///  * for some class you've levelled, it's the best piece you own for that slot that the class can
 ///    wear right now, and it beats what that class's gearset has there (if the class has no gearset,
 ///    the best piece you own is kept), or
@@ -132,7 +134,19 @@ public sealed unsafe class JunkFinder
         foreach (var p in pieces.Where(p => !verdicts.ContainsKey(p) && config.AlwaysKeepItemIds.Contains(p.ItemId)))
             verdicts[p] = new SortedItem { Piece = p, Verdict = Verdict.AlwaysKeep, Reason = "On your always-keep list" };
 
-        // 3. Upgrades: per class family and slot, the best piece it can wear, if it beats the gearset.
+        // 3. Cosmic Exploration tools that still have stages to go, however low their item level is now.
+        //    A finished one gets no special treatment. Either way, say if it's the better tool to use.
+        foreach (var p in pieces)
+        {
+            if (!GameData.TryGetCosmicStage(p.ItemId, out var stage, out var stages)) continue;
+            var advice = CosmicAdvice(p, stage, stages, pieces, families);
+            if (verdicts.TryGetValue(p, out var kept))
+                kept.Reason += $". {advice}";
+            else if (stage < stages)
+                verdicts[p] = new SortedItem { Piece = p, Verdict = Verdict.CosmicTool, Reason = advice };
+        }
+
+        // 4. Upgrades: per class family and slot, the best piece it can wear, if it beats the gearset.
         if (config.KeepUpgrades)
         {
             foreach (var fam in families)
@@ -143,7 +157,7 @@ public sealed unsafe class JunkFinder
             }
         }
 
-        // 4. Everything else is junk.
+        // 5. Everything else is junk.
         foreach (var p in pieces)
         {
             if (verdicts.TryGetValue(p, out var kept))
@@ -203,6 +217,23 @@ public sealed unsafe class JunkFinder
                 verdicts[p] = new SortedItem { Piece = p, Verdict = upcoming ? Verdict.Upcoming : Verdict.Upgrade, Reason = reason };
             }
         }
+    }
+
+    private static string CosmicAdvice(GearPiece tool, int stage, int stages, List<GearPiece> pieces, List<ClassFamily> families)
+    {
+        var progress = stage < stages ? $"Cosmic tool, stage {stage} of {stages}" : "Finished Cosmic tool";
+        var fam = families.FirstOrDefault(f => CanWear(tool, f, f.Level));
+        if (fam == null) return progress;
+
+        // The best other tool: what's in the gearset, or anything else here the class can use now.
+        var best = pieces
+            .Where(p => p.Slot == tool.Slot && p.ItemId != tool.ItemId && CanWear(p, fam, fam.Level))
+            .Select(p => p.ItemLevel)
+            .Append(fam.Baseline[tool.Slot])
+            .Max();
+        if (tool.ItemLevel >= best)
+            return $"{progress}: the best tool you have for {fam.Name}, so use it";
+        return $"{progress}: use your i{best} tool on {fam.Name} for now" + (stage < stages ? ", and keep upgrading this one" : "");
     }
 
     private static string JunkReason(GearPiece p, List<ClassFamily> families)

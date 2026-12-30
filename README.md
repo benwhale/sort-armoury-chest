@@ -5,7 +5,7 @@
 Clear out gear you've outgrown, without touching your gearsets.
 <br clear="left"/>
 
-A Dalamud plugin for the gear that piles up in your Armoury Chest as you level classes. It works out what you no longer need and moves it to the **armoire**, a **retainer's inventory** or your **chocobo saddlebag**. Nothing saved in a gearset is touched, and neither is anything that would be an upgrade for a class you've levelled.
+A Dalamud plugin for the gear that piles up in your Armoury Chest as you level classes. It works out what you no longer need and moves it to your **inventory**, the **armoire**, a **retainer's inventory** or your **chocobo saddlebag**. Nothing saved in a gearset is touched, and neither is anything that would be an upgrade for a class you've levelled.
 
 It can also find items in your **glamour dresser** that the armoire would take, and take them out so they can go to the armoire instead.
 
@@ -30,7 +30,17 @@ Adding the repository doesn't install anything by itself; it just makes the plug
 
 Type `/sortarmoury`. The **Armoury Chest** tab lists everything it thinks you don't need, each with the reason it's not needed. A collapsed **Keeping** section lists everything else, also with reasons.
 
-To move items:
+### Pull it all out and decide
+
+To clear the Armoury Chest first and choose what happens to each item afterwards:
+
+1. With no other window open, **Move to:** is set to **Inventory**. This works anywhere, except in combat, while crafting, while trading or while changing areas.
+2. Untick anything you want to leave where it is, then click **Move N to Inventory**.
+3. Turn the items in to your Grand Company, put them in the glamour dresser or armoire, sell them, or whatever you like.
+
+If there's more than your bags can hold, it moves as many as fit. Clear those out, then click it again for the rest. Anything you unticked stays unticked until you reload the plugin.
+
+### Send it straight somewhere
 
 1. Open the place you want them to go: the armoire, a retainer's inventory (summoning bell → "Entrust or withdraw items"), or your chocobo saddlebag.
 2. The window notices and shows **Move to:** with whatever is open. If more than one is open, pick one.
@@ -57,19 +67,20 @@ An item is **kept** if any of these is true:
 - **It's in a gearset.** The plugin holds back as many copies as a single gearset uses, so 2 for a doubled ring. A copy you're wearing counts first, so a spare in the Armoury Chest isn't held back for nothing.
 - **It's an upgrade for a class you've levelled.** For each class or job you've levelled, the plugin finds the best piece you own in each slot that it can wear at its current level. If that beats what the class's gearset has in that slot, it's kept. For example, if your Reaper is Lv74 but its gearset still has Lv70 gear, the Lv74 pieces in your Armoury Chest stay. For classes without a gearset, the best piece you own for each slot is kept.
 - **It's on your always-keep list.**
+- **It's a Cosmic Exploration relic tool you haven't finished.** These are kept however low their item level is, and the **Keeping** list shows which stage each one is at and whether it or another tool you own has the higher item level. Finished tools follow the same rules as everything else.
 - **Optional:** it's gear a class will be able to wear within a few levels. Set **Also keep gear up to this many levels ahead** in the settings (off by default).
 
 Everything else counts as not needed. Classes and their jobs (GLA/PLD, ARC/BRD and so on) share a level, so they're treated as one.
 
 ## Where things can go
 
-| | Armoire | Retainer / saddlebag |
-|---|---|---|
-| What fits | Only items the armoire accepts (mostly event, store and seasonal gear) | Anything |
-| Space | Unlimited | Retainer 175 slots, saddlebag 70 (140 with the Companion premium) |
-| Cost | Free | Free |
+| | Inventory | Armoire | Retainer / saddlebag |
+|---|---|---|---|
+| What fits | Anything | Only items the armoire accepts (mostly event, store and seasonal gear) | Anything |
+| Space | 140 slots | Unlimited | Retainer 175 slots, saddlebag 70 (140 with the Companion premium) |
+| Cost | Free | Free | Free |
 
-- **Armoire first:** with the default settings, anything the armoire accepts only ever goes to the armoire, never to a retainer or the saddlebag. Those items show "Goes to the armoire" when a retainer or the saddlebag is open.
+- **Armoire first:** with the default settings, anything the armoire accepts only ever goes to the armoire, never to a retainer or the saddlebag. (Your inventory takes everything, and marks what the armoire would accept.) Those items show "Goes to the armoire" when a retainer or the saddlebag is open.
 - **Unique items:** a retainer or the saddlebag that already has a copy of a unique item won't get another.
 - **Armoire safety:** the game picks which copy it stores in the armoire. So if you own two copies of an item and one is in a gearset, the plugin won't send that item to the armoire, to avoid the game taking the gearset's copy.
 
@@ -79,11 +90,11 @@ Storing in the dresser costs a glamour prism per item and permanently strips mat
 
 ## How it moves things
 
-- **Retainer and saddlebag:** one `InventoryManager.MoveItemSlot` per item into a free slot. That's the same as dragging it yourself, and the same approach as Artisan and AutoRetainer.
+- **Inventory, retainer and saddlebag:** one `InventoryManager.MoveItemSlot` per item into a free slot. That's the same as dragging it yourself, and the same approach as Artisan and AutoRetainer.
 - **Armoire:** the game's own store function (`Cabinet.StoreCabinetItem`).
 - **Dresser:** the game's own restore function (`MirageManager.RestorePrismBoxItem`).
 
-Each move waits until the game confirms it, then pauses before the next (around 300 ms by default, adjustable in settings). Pauses vary each time, with the occasional longer break, so a long run never has a machine-perfect rhythm. If an item won't move after two tries, it's skipped and listed (hover over "skipped" in the window) rather than stopping the whole run. Moving stops if you close the destination window. The plugin only moves an item from the exact slot it saw it in, and never goes looking for another copy that might belong to a gearset.
+Each move waits until the game confirms it, then pauses before the next (around 300 ms by default, adjustable in settings). Pauses vary each time, with the occasional longer break, so a long run never has a machine-perfect rhythm. If an item won't move after two tries, it's skipped and listed (hover over "skipped" in the window) rather than stopping the whole run. Moving stops if you close the destination window, or if you enter combat while moving to your inventory. The plugin only moves an item from the exact slot it saw it in, and never goes looking for another copy that might belong to a gearset.
 
 ## Status
 
@@ -97,7 +108,7 @@ This is a personal project shared with friends, as is. It isn't actively maintai
 
 Using any third-party plugin, including this one, is against the FINAL FANTASY XIV Terms of Service, and Square Enix has said that accounts using them can be suspended or banned. **You use this plugin at your own risk.**
 
-This plugin doesn't only change what you see. When you ask it to, it acts for you: it moves items from your Armoury Chest to the armoire, a retainer or your chocobo saddlebag, and takes items out of your glamour dresser. Those are the same moves you could make by hand, made at a person's pace, and it never acts on its own. But they are real actions sent to the game's servers.
+This plugin doesn't only change what you see. When you ask it to, it acts for you: it moves items from your Armoury Chest to your inventory, the armoire, a retainer or your chocobo saddlebag, and takes items out of your glamour dresser. Those are the same moves you could make by hand, made at a person's pace, and it never acts on its own. But they are real actions sent to the game's servers.
 
 To keep your risk low, don't show the plugin on stream or in screenshots, and don't talk about it in game or in public channels.
 

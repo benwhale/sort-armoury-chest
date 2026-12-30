@@ -33,9 +33,13 @@ public sealed class MainWindow : Window
 
     public void Refresh()
     {
+        // Pulling into the inventory can take several goes, so remember what you unticked.
+        var unticked = result?.Junk.Where(j => !j.Selected).Select(j => Key(j.Piece)).ToHashSet();
         try
         {
             result = plugin.Finder.Scan();
+            if (unticked != null)
+                result.Junk.ForEach(j => j.Selected = !unticked.Contains(Key(j.Piece)));
         }
         catch (System.Exception e)
         {
@@ -53,6 +57,7 @@ public sealed class MainWindow : Window
         var dresserOpen = Dresser.IsOpen;
         if (!plugin.Mover.IsRunning && (open != lastDestinations || dresserOpen != wasDresserOpen))
         {
+            if (open != lastDestinations) chosen = null; // go back to preferring a window that's open
             lastDestinations = open;
             wasDresserOpen = dresserOpen;
             Refresh();
@@ -87,42 +92,47 @@ public sealed class MainWindow : Window
 
         // Destination picker.
         var openDest = Destinations.Open().ToList();
-        if (chosen == null || !openDest.Contains(chosen.Value))
-            chosen = openDest.Count > 0 ? openDest[0] : null;
+        if (chosen is not { } dest || !openDest.Contains(dest))
+            chosen = dest = openDest[0]; // the inventory is always there
 
-        if (chosen == null)
+        ImGui.Text("Move to:");
+        foreach (var d in openDest)
         {
-            ImGui.TextColored(ImGuiColors.DalamudYellow,
-                "Open the armoire, a retainer's inventory, or your chocobo saddlebag to move items there.");
+            ImGui.SameLine();
+            if (ImGui.RadioButton(Destinations.Name(d), dest == d)) chosen = dest = d;
         }
-        else
+        var freeSlots = Destinations.FreeSlots(dest);
+        if (dest != DestinationKind.Armoire)
         {
-            ImGui.Text("Move to:");
-            foreach (var d in openDest)
-            {
-                ImGui.SameLine();
-                if (ImGui.RadioButton(Destinations.Name(d), chosen == d)) chosen = d;
-            }
-            if (chosen != DestinationKind.Armoire)
-            {
-                ImGui.SameLine();
-                ImGui.TextDisabled($"({Destinations.FreeSlots(chosen.Value)} free slots)");
-            }
+            ImGui.SameLine();
+            ImGui.TextDisabled($"({freeSlots} free slots)");
         }
 
         var cfg = plugin.Configuration;
-        var movable = chosen is { } dest
-            ? r.Junk.Where(j => Destinations.CannotAccept(dest, j.Piece, cfg.ArmoireOnlyForArmoireItems) == null).ToList()
-            : new List<SortedItem>();
-        var selected = movable.Where(j => j.Selected).ToList();
+        var selected = r.Junk
+            .Where(j => j.Selected && Destinations.CannotAccept(dest, j.Piece, cfg.ArmoireOnlyForArmoireItems) == null)
+            .ToList();
+
+        string? blocked = null;
+        if (dest == DestinationKind.Inventory)
+        {
+            blocked = Destinations.InventoryBlockedBy();
+            if (blocked != null)
+                ImGui.TextColored(ImGuiColors.DalamudYellow, $"Can't move items while {blocked}.");
+            else if (selected.Count > freeSlots)
+                ImGui.TextColored(ImGuiColors.DalamudYellow,
+                    $"{selected.Count} selected, but only {freeSlots} fit. Deal with those, then come back for the rest.");
+            else if (openDest.Count == 1)
+                ImGui.TextDisabled("Or open the armoire, a retainer's inventory or your chocobo saddlebag to move items straight there.");
+            selected = selected.Take(freeSlots).ToList();
+        }
 
         // Action row.
         var running = plugin.Mover.IsRunning;
-        using (ImRaii.Disabled(running || chosen == null || selected.Count == 0))
+        using (ImRaii.Disabled(running || blocked != null || selected.Count == 0))
         {
-            var label = chosen == null ? "Move selected" : $"Move {selected.Count} to {Destinations.Name(chosen.Value)}";
-            if (ImGui.Button(label + "###move"))
-                plugin.Mover.StartStore(selected.Select(s => s.Piece).ToList(), chosen!.Value, cfg.MoveDelayMs);
+            if (ImGui.Button($"Move {selected.Count} to {Destinations.Name(dest)}###move"))
+                plugin.Mover.StartStore(selected.Select(s => s.Piece).ToList(), dest, cfg.MoveDelayMs);
         }
         ImGui.SameLine();
         if (running)
@@ -165,11 +175,11 @@ public sealed class MainWindow : Window
                 foreach (var j in r.Junk)
                 {
                     using var id = ImRaii.PushId($"{j.Piece.Container}-{j.Piece.ContainerSlot}");
-                    var refusal = chosen is { } d ? Destinations.CannotAccept(d, j.Piece, cfg.ArmoireOnlyForArmoireItems) : null;
+                    var refusal = Destinations.CannotAccept(dest, j.Piece, cfg.ArmoireOnlyForArmoireItems);
 
                     ImGui.TableNextRow();
                     ImGui.TableNextColumn();
-                    using (ImRaii.Disabled(refusal != null || chosen == null))
+                    using (ImRaii.Disabled(refusal != null))
                     {
                         var sel = j.Selected;
                         if (ImGui.Checkbox("##sel", ref sel)) j.Selected = sel;
@@ -193,12 +203,12 @@ public sealed class MainWindow : Window
                     ImGui.TableNextColumn();
                     ImGui.TextWrapped(j.Reason);
                     ImGui.TableNextColumn();
-                    if (chosen == null)
-                        ImGui.TextDisabled(j.Piece.ArmoireId != null ? "Armoire" : "Retainer / saddlebag");
-                    else if (refusal == null)
-                        ImGui.TextColored(ImGuiColors.HealerGreen, Destinations.Name(chosen.Value));
-                    else
+                    if (refusal != null)
                         ImGui.TextDisabled(refusal);
+                    else
+                        ImGui.TextColored(ImGuiColors.HealerGreen, Destinations.Name(dest));
+                    if (dest == DestinationKind.Inventory && j.Piece.ArmoireId != null)
+                        ImGui.TextDisabled("The armoire takes this");
                 }
             }
         }
@@ -328,6 +338,9 @@ public sealed class MainWindow : Window
                 ImGui.SetTooltip(string.Join("\n", m.Failed.Take(30)));
         }
     }
+
+    private static (uint, bool, FFXIVClientStructs.FFXIV.Client.Game.InventoryType, ushort) Key(GearPiece p) =>
+        (p.ItemId, p.IsHq, p.Container, p.ContainerSlot);
 
     private static void DrawPiece(GearPiece p)
     {
