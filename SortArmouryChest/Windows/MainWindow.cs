@@ -111,7 +111,7 @@ public sealed class MainWindow : Window
         var selected = Movable(r, dest);
 
         string? blocked = null;
-        if (dest == DestinationKind.Inventory)
+        if (dest == DestinationKind.Inventory && !plugin.Mover.IsRunning) // the list is only rescanned when a run ends
         {
             blocked = Destinations.InventoryBlockedBy();
             if (blocked != null)
