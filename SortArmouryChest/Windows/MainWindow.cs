@@ -147,6 +147,20 @@ public sealed class MainWindow : Window
         ImGui.SameLine();
         if (ImGui.Button("Settings")) plugin.ConfigWindow.Toggle();
 
+        using (ImRaii.Disabled(running || Destinations.InventoryBlockedBy() != null))
+        {
+            if (ImGui.Button("Sort Armoury Chest")) ArmourySort.Run();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Puts every Armoury Chest tab in order, highest item level first.\nThis replaces any order you've arranged by hand.");
+        ImGui.SameLine();
+        var sortAfter = cfg.SortAfterMove;
+        if (ImGui.Checkbox("Sort after moving items", ref sortAfter))
+        {
+            cfg.SortAfterMove = sortAfter;
+            cfg.Save();
+        }
+
         DrawStatus();
         ImGui.Separator();
 
