@@ -21,6 +21,9 @@ public sealed class MainWindow : Window
     private bool wasDresserOpen;
     private string lastDestinations = "";
 
+    /// <summary>Items you've unticked. Kept across rescans, since clearing out can take several goes.</summary>
+    private readonly HashSet<(uint ItemId, bool IsHq)> unticked = new();
+
     public MainWindow(Plugin plugin) : base("Sort Armoury Chest###SortArmouryChestMain")
     {
         this.plugin = plugin;
@@ -33,13 +36,9 @@ public sealed class MainWindow : Window
 
     public void Refresh()
     {
-        // Pulling into the inventory can take several goes, so remember what you unticked.
-        var unticked = result?.Junk.Where(j => !j.Selected).Select(j => Key(j.Piece)).ToHashSet();
         try
         {
             result = plugin.Finder.Scan();
-            if (unticked != null)
-                result.Junk.ForEach(j => j.Selected = !unticked.Contains(Key(j.Piece)));
         }
         catch (System.Exception e)
         {
@@ -109,9 +108,7 @@ public sealed class MainWindow : Window
         }
 
         var cfg = plugin.Configuration;
-        var selected = r.Junk
-            .Where(j => j.Selected && Destinations.CannotAccept(dest, j.Piece, cfg.ArmoireOnlyForArmoireItems) == null)
-            .ToList();
+        var selected = Movable(r, dest);
 
         string? blocked = null;
         if (dest == DestinationKind.Inventory)
@@ -132,7 +129,7 @@ public sealed class MainWindow : Window
         using (ImRaii.Disabled(running || blocked != null || selected.Count == 0))
         {
             if (ImGui.Button($"Move {selected.Count} to {Destinations.Name(dest)}###move"))
-                plugin.Mover.StartStore(selected.Select(s => s.Piece).ToList(), dest, cfg.MoveDelayMs);
+                StartMove(selected, dest);
         }
         ImGui.SameLine();
         if (running)
@@ -144,9 +141,9 @@ public sealed class MainWindow : Window
             Refresh();
         }
         ImGui.SameLine();
-        if (ImGui.Button("Select all")) r.Junk.ForEach(j => j.Selected = true);
+        if (ImGui.Button("Select all")) r.Junk.ForEach(j => unticked.Remove(Key(j.Piece)));
         ImGui.SameLine();
-        if (ImGui.Button("Select none")) r.Junk.ForEach(j => j.Selected = false);
+        if (ImGui.Button("Select none")) r.Junk.ForEach(j => unticked.Add(Key(j.Piece)));
         ImGui.SameLine();
         if (ImGui.Button("Settings")) plugin.ConfigWindow.Toggle();
 
@@ -181,8 +178,12 @@ public sealed class MainWindow : Window
                     ImGui.TableNextColumn();
                     using (ImRaii.Disabled(refusal != null))
                     {
-                        var sel = j.Selected;
-                        if (ImGui.Checkbox("##sel", ref sel)) j.Selected = sel;
+                        var sel = !unticked.Contains(Key(j.Piece));
+                        if (ImGui.Checkbox("##sel", ref sel))
+                        {
+                            if (sel) unticked.Remove(Key(j.Piece));
+                            else unticked.Add(Key(j.Piece));
+                        }
                     }
 
                     ImGui.TableNextColumn();
@@ -339,8 +340,29 @@ public sealed class MainWindow : Window
         }
     }
 
-    private static (uint, bool, FFXIVClientStructs.FFXIV.Client.Game.InventoryType, ushort) Key(GearPiece p) =>
-        (p.ItemId, p.IsHq, p.Container, p.ContainerSlot);
+    private static (uint, bool) Key(GearPiece p) => (p.ItemId, p.IsHq);
+
+    /// <summary>The ticked items this destination would take.</summary>
+    private List<SortedItem> Movable(SortResult r, DestinationKind dest) => r.Junk
+        .Where(j => !unticked.Contains(Key(j.Piece)) &&
+                    Destinations.CannotAccept(dest, j.Piece, plugin.Configuration.ArmoireOnlyForArmoireItems) == null)
+        .ToList();
+
+    /// <summary>
+    /// The list may be out of date by the time you click (you might have saved a gearset since), so
+    /// scan again and only move what was on screen and still isn't needed.
+    /// </summary>
+    private void StartMove(List<SortedItem> shown, DestinationKind dest)
+    {
+        Refresh();
+        if (result is not { Error: null } fresh) return;
+        var stillThere = Movable(fresh, dest).Select(j => Place(j.Piece)).ToHashSet();
+        var pieces = shown.Select(j => j.Piece).Where(p => stillThere.Contains(Place(p))).ToList();
+        plugin.Mover.StartStore(pieces, dest, plugin.Configuration.MoveDelayMs);
+
+        static (uint, bool, FFXIVClientStructs.FFXIV.Client.Game.InventoryType, ushort) Place(GearPiece p) =>
+            (p.ItemId, p.IsHq, p.Container, p.ContainerSlot);
+    }
 
     private static void DrawPiece(GearPiece p)
     {

@@ -48,7 +48,6 @@ public sealed class SortedItem
     public required GearPiece Piece { get; init; }
     public required Verdict Verdict { get; set; }
     public required string Reason { get; set; }
-    public bool Selected { get; set; } = true;
 }
 
 public sealed class SortResult
@@ -139,7 +138,7 @@ public sealed unsafe class JunkFinder
         foreach (var p in pieces)
         {
             if (!GameData.TryGetCosmicStage(p.ItemId, out var stage, out var stages)) continue;
-            var advice = CosmicAdvice(p, stage, stages, pieces, families);
+            var advice = CosmicAdvice(p, stage, stages, families);
             if (verdicts.TryGetValue(p, out var kept))
                 kept.Reason += $". {advice}";
             else if (stage < stages)
@@ -219,21 +218,45 @@ public sealed unsafe class JunkFinder
         }
     }
 
-    private static string CosmicAdvice(GearPiece tool, int stage, int stages, List<GearPiece> pieces, List<ClassFamily> families)
+    private static string CosmicAdvice(GearPiece tool, int stage, int stages, List<ClassFamily> families)
     {
         var progress = stage < stages ? $"Cosmic tool, stage {stage} of {stages}" : "Finished Cosmic tool";
         var fam = families.FirstOrDefault(f => CanWear(tool, f, f.Level));
         if (fam == null) return progress;
 
-        // The best other tool: what's in the gearset, or anything else here the class can use now.
-        var best = pieces
-            .Where(p => p.Slot == tool.Slot && p.ItemId != tool.ItemId && CanWear(p, fam, fam.Level))
-            .Select(p => p.ItemLevel)
-            .Append(fam.Baseline[tool.Slot])
-            .Max();
-        if (tool.ItemLevel >= best)
+        var best = BestOtherItemLevel(tool, fam);
+        if (tool.ItemLevel > best)
             return $"{progress}: the best tool you have for {fam.Name}, so use it";
+        if (tool.ItemLevel == best)
+            return $"{progress}: the same item level as your other {fam.Name} tool, so use either";
         return $"{progress}: use your i{best} tool on {fam.Name} for now" + (stage < stages ? ", and keep upgrading this one" : "");
+    }
+
+    /// <summary>
+    /// The highest item level among your other pieces this class can use in the same slot right now,
+    /// counting what you're wearing and what's in your bags as well as the Armoury Chest.
+    /// </summary>
+    private static uint BestOtherItemLevel(GearPiece piece, ClassFamily fam)
+    {
+        uint best = 0;
+        var im = InventoryManager.Instance();
+        foreach (var type in GameData.ArmouryContainers.Concat(GameData.Bags).Append(InventoryType.EquippedItems))
+        {
+            var c = im->GetInventoryContainer(type);
+            if (c == null || !c->IsLoaded) continue;
+            for (var i = 0; i < c->Size; i++)
+            {
+                var it = c->GetInventorySlot(i);
+                if (it == null || it->ItemId == 0 || it->ItemId == piece.ItemId) continue;
+                if (!GameData.TryGetItem(it->ItemId, out var item)) continue;
+                if (item.LevelItem.RowId <= best || item.LevelEquip > fam.Level) continue;
+                if (GameData.PrimarySlot(item) != piece.Slot) continue;
+                var category = item.ClassJobCategory.RowId;
+                if (fam.Members.Any(m => GameData.CategoryIncludes(category, m)))
+                    best = item.LevelItem.RowId;
+            }
+        }
+        return best;
     }
 
     private static string JunkReason(GearPiece p, List<ClassFamily> families)

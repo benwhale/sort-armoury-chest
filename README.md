@@ -38,7 +38,7 @@ To clear the Armoury Chest first and choose what happens to each item afterwards
 2. Untick anything you want to leave where it is, then click **Move N to Inventory**.
 3. Turn the items in to your Grand Company, put them in the glamour dresser or armoire, sell them, or whatever you like.
 
-If there's more than your bags can hold, it moves as many as fit. Clear those out, then click it again for the rest. Anything you unticked stays unticked until you reload the plugin.
+If there's more than your bags can hold, it moves as many as fit. Clear those out, then click it again for the rest. Anything you untick stays unticked (every copy of it) until you reload the plugin.
 
 ### Send it straight somewhere
 
@@ -67,7 +67,7 @@ An item is **kept** if any of these is true:
 - **It's in a gearset.** The plugin holds back as many copies as a single gearset uses, so 2 for a doubled ring. A copy you're wearing counts first, so a spare in the Armoury Chest isn't held back for nothing.
 - **It's an upgrade for a class you've levelled.** For each class or job you've levelled, the plugin finds the best piece you own in each slot that it can wear at its current level. If that beats what the class's gearset has in that slot, it's kept. For example, if your Reaper is Lv74 but its gearset still has Lv70 gear, the Lv74 pieces in your Armoury Chest stay. For classes without a gearset, the best piece you own for each slot is kept.
 - **It's on your always-keep list.**
-- **It's a Cosmic Exploration relic tool you haven't finished.** These are kept however low their item level is, and the **Keeping** list shows which stage each one is at and whether it or another tool you own has the higher item level. Finished tools follow the same rules as everything else.
+- **It's a Cosmic Exploration relic tool you haven't finished.** These are kept however low their item level is, and the **Keeping** list shows which stage each one in your Armoury Chest is at, and whether it or another tool you're wearing or carrying has the higher item level. Finished tools follow the same rules as everything else.
 - **Optional:** it's gear a class will be able to wear within a few levels. Set **Also keep gear up to this many levels ahead** in the settings (off by default).
 
 Everything else counts as not needed. Classes and their jobs (GLA/PLD, ARC/BRD and so on) share a level, so they're treated as one.
@@ -94,7 +94,7 @@ Storing in the dresser costs a glamour prism per item and permanently strips mat
 - **Armoire:** the game's own store function (`Cabinet.StoreCabinetItem`).
 - **Dresser:** the game's own restore function (`MirageManager.RestorePrismBoxItem`).
 
-Each move waits until the game confirms it, then pauses before the next (around 300 ms by default, adjustable in settings). Pauses vary each time, with the occasional longer break, so a long run never has a machine-perfect rhythm. If an item won't move after two tries, it's skipped and listed (hover over "skipped" in the window) rather than stopping the whole run. Moving stops if you close the destination window, or if you enter combat while moving to your inventory. The plugin only moves an item from the exact slot it saw it in, and never goes looking for another copy that might belong to a gearset.
+Each move waits until the game confirms it, then pauses before the next (around 300 ms by default, adjustable in settings). Pauses vary each time, with the occasional longer break, so a long run never has a machine-perfect rhythm. If an item won't move after two tries, it's skipped and listed (hover over "skipped" in the window) rather than stopping the whole run. Moving stops if you close the destination window, or, when moving to your inventory, if you enter combat, start crafting or trading, or change areas. The plugin only moves an item from the exact slot it saw it in, and never goes looking for another copy that might belong to a gearset.
 
 ## Status
 

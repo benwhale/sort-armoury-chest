@@ -75,7 +75,7 @@ public static class GameData
                 {
                     var stages = row.Stages.Select(s => s.Item.RowId).Where(id => id != 0).ToList();
                     for (var i = 0; i < stages.Count; i++)
-                        tools[stages[i]] = (i + 1, stages.Count);
+                        tools.TryAdd(stages[i], (i + 1, stages.Count));
                 }
             }
             catch (System.Exception e)

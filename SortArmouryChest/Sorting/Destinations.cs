@@ -66,7 +66,7 @@ public static unsafe class Destinations
     {
         var c = Plugin.Condition;
         if (c[ConditionFlag.InCombat]) return "you're in combat";
-        if (c[ConditionFlag.BetweenAreas]) return "you're changing areas";
+        if (c[ConditionFlag.BetweenAreas] || c[ConditionFlag.BetweenAreas51]) return "you're changing areas";
         if (c[ConditionFlag.Crafting]) return "you're crafting";
         if (c[ConditionFlag.TradeOpen]) return "you're trading";
         return null;
