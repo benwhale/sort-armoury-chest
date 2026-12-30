@@ -57,6 +57,43 @@ public static class GameData
 
     public static bool TryGetArmoireId(uint itemId, out uint cabinetId) => ArmoireByItem.TryGetValue(itemId, out cabinetId);
 
+    private static Dictionary<uint, (int Stage, int Stages)>? cosmicTools;
+
+    /// <summary>
+    /// Cosmic Exploration relic tools: item id → which stage it is (from 1) and how many stages there are.
+    /// Read from the game's own table, so stages added in later patches are picked up.
+    /// </summary>
+    private static Dictionary<uint, (int Stage, int Stages)> CosmicTools
+    {
+        get
+        {
+            if (cosmicTools != null) return cosmicTools;
+            var tools = new Dictionary<uint, (int, int)>();
+            try
+            {
+                foreach (var row in Plugin.DataManager.GetExcelSheet<WKSCosmoToolClass>())
+                {
+                    var stages = row.Stages.Select(s => s.Item.RowId).Where(id => id != 0).ToList();
+                    for (var i = 0; i < stages.Count; i++)
+                        tools.TryAdd(stages[i], (i + 1, stages.Count));
+                }
+            }
+            catch (System.Exception e)
+            {
+                // Don't let a changed table break the whole scan.
+                Plugin.Log.Error(e, "Couldn't read the Cosmic Exploration tool list");
+            }
+            return cosmicTools = tools;
+        }
+    }
+
+    public static bool TryGetCosmicStage(uint itemId, out int stage, out int stages)
+    {
+        var found = CosmicTools.TryGetValue(itemId, out var t);
+        (stage, stages) = t;
+        return found;
+    }
+
     public static bool TryGetItem(uint itemId, out Item item) =>
         Plugin.DataManager.GetExcelSheet<Item>().TryGetRow(itemId, out item);
 

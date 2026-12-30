@@ -10,7 +10,7 @@ namespace SortArmouryChest.Sorting;
 /// Moves items one at a time, the same way Artisan and AutoRetainer do: issue one move, wait for
 /// the game to confirm it, then the next. An item that won't move after a couple of tries is
 /// skipped and reported rather than stopping the whole run.
-/// Two kinds of job: "store" (Armoury → armoire / retainer / saddlebag) and "restore"
+/// Two kinds of job: "store" (Armoury → armoire / retainer / saddlebag / inventory) and "restore"
 /// (glamour dresser → your inventory, so the item can then go to the armoire).
 /// </summary>
 public sealed unsafe class MoveQueue
@@ -42,6 +42,7 @@ public sealed unsafe class MoveQueue
         {
             why = "";
             if (!Destinations.IsOpen(Destination)) { why = $"the {Destinations.Name(Destination).ToLowerInvariant()} window was closed"; return false; }
+            if (Destination == DestinationKind.Inventory && Destinations.InventoryBlockedBy() is { } blocked) { why = blocked; return false; }
             if (Destination == DestinationKind.Retainer && Destinations.ActiveRetainerId() != RetainerId) { why = "the retainer changed"; return false; }
             return true;
         }

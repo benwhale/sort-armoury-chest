@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Dalamud.Game.ClientState.Conditions;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 
@@ -10,11 +11,13 @@ public enum DestinationKind
     Armoire,
     Retainer,
     Saddlebag,
+    Inventory,
 }
 
 /// <summary>
-/// The places junk can go. Each only works while its game window is open, the same as moving
-/// items by hand: the armoire window, a retainer's inventory, or the chocobo saddlebag.
+/// The places junk can go. The armoire, a retainer's inventory and the chocobo saddlebag only work
+/// while their game window is open, the same as moving items by hand. Your own inventory bags are
+/// always available, so you can pull everything out and decide what to do with it afterwards.
 /// </summary>
 public static unsafe class Destinations
 {
@@ -32,6 +35,7 @@ public static unsafe class Destinations
         DestinationKind.Armoire => "Armoire",
         DestinationKind.Retainer => RetainerName() is { Length: > 0 } n ? $"Retainer ({n})" : "Retainer",
         DestinationKind.Saddlebag => "Chocobo saddlebag",
+        DestinationKind.Inventory => "Inventory",
         _ => kind.ToString(),
     };
 
@@ -46,11 +50,27 @@ public static unsafe class Destinations
         DestinationKind.Armoire => AddonVisible("Cabinet") && UIState.Instance()->Cabinet.IsCabinetLoaded(),
         DestinationKind.Retainer => ActiveRetainerId() != 0 && (AddonVisible("InventoryRetainer") || AddonVisible("InventoryRetainerLarge")),
         DestinationKind.Saddlebag => AddonVisible("InventoryBuddy"),
+        DestinationKind.Inventory => true,
         _ => false,
     };
 
+    /// <summary>Everywhere items can go right now. Inventory is last, so an open window is preferred.</summary>
     public static IEnumerable<DestinationKind> Open() =>
-        new[] { DestinationKind.Armoire, DestinationKind.Retainer, DestinationKind.Saddlebag }.Where(IsOpen);
+        new[] { DestinationKind.Armoire, DestinationKind.Retainer, DestinationKind.Saddlebag, DestinationKind.Inventory }.Where(IsOpen);
+
+    /// <summary>
+    /// The other destinations need a window you can't have open in these situations. Inventory
+    /// doesn't, so check for them here. Returns null if it's fine to move items.
+    /// </summary>
+    public static string? InventoryBlockedBy()
+    {
+        var c = Plugin.Condition;
+        if (c[ConditionFlag.InCombat]) return "you're in combat";
+        if (c[ConditionFlag.BetweenAreas] || c[ConditionFlag.BetweenAreas51]) return "you're changing areas";
+        if (c[ConditionFlag.Crafting]) return "you're crafting";
+        if (c[ConditionFlag.TradeOpen]) return "you're trading";
+        return null;
+    }
 
     public static ulong ActiveRetainerId()
     {
@@ -72,10 +92,11 @@ public static unsafe class Destinations
     {
         DestinationKind.Retainer => RetainerPages,
         DestinationKind.Saddlebag => SaddlebagPages,
+        DestinationKind.Inventory => GameData.Bags,
         _ => [],
     };
 
-    /// <summary>Free slots in a retainer or the saddlebag (the armoire has no limit).</summary>
+    /// <summary>Free slots in a retainer, the saddlebag or your bags (the armoire has no limit).</summary>
     public static int FreeSlots(DestinationKind kind)
     {
         if (kind == DestinationKind.Armoire) return int.MaxValue;
@@ -146,6 +167,9 @@ public static unsafe class Destinations
                 // The game picks which copy to store, so don't risk it taking the gearset's copy.
                 if (p.HasGearsetCopy) return "Another copy is in a gearset";
                 return null;
+
+            case DestinationKind.Inventory:
+                return GameData.Bags.Contains(p.Container) ? "Already in your inventory" : null;
 
             default:
                 if (armoireOnlyForArmoireItems && p.ArmoireId != null) return "Goes to the armoire";
