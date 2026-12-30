@@ -35,6 +35,10 @@ public sealed class Plugin : IDalamudPlugin
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         Finder = new JunkFinder(Configuration);
         Mover = new MoveQueue();
+        Mover.StoreCompleted += moved =>
+        {
+            if (Configuration.SortAfterMove && moved > 0) ArmourySort.Run();
+        };
 
         MainWindow = new MainWindow(this);
         ConfigWindow = new ConfigWindow(this);

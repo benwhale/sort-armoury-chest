@@ -137,9 +137,15 @@ public sealed unsafe class MoveQueue
     /// <summary>Raised when a run finishes (or stops), so windows can rescan.</summary>
     public event Action? Finished;
 
+    /// <summary>Raised with the number moved when a "store" run gets to the end (not when it's stopped).</summary>
+    public event Action<int>? StoreCompleted;
+
+    private bool storing;
+
     public void StartStore(IEnumerable<GearPiece> pieces, DestinationKind destination, int moveDelayMs)
     {
         Reset(moveDelayMs);
+        storing = true;
         var retainer = Destinations.ActiveRetainerId();
         foreach (var p in pieces)
             jobs.Enqueue(new StoreJob { Piece = p, Destination = destination, RetainerId = retainer });
@@ -157,6 +163,7 @@ public sealed unsafe class MoveQueue
     private void Reset(int moveDelayMs)
     {
         jobs.Clear();
+        storing = false;
         Done = 0;
         Failed.Clear();
         delayMs = Math.Clamp(moveDelayMs, 100, 2000);
@@ -220,6 +227,7 @@ public sealed unsafe class MoveQueue
 
         Status = Failed.Count == 0 ? $"Done: moved {Done}." : $"Done: moved {Done}, skipped {Failed.Count}.";
         Plugin.Chat.Print($"[SortArmouryChest] {Status}");
+        if (storing) StoreCompleted?.Invoke(Done);
         Finished?.Invoke();
     }
 

@@ -40,6 +40,10 @@ To clear the Armoury Chest first and choose what happens to each item afterwards
 
 If there's more than your bags can hold, it moves as many as fit. Clear those out, then click it again for the rest. Anything you untick stays unticked (every copy of it) until you reload the plugin.
 
+### Put what's left in order
+
+Click **Sort Armoury Chest** to put every tab in order, highest item level first. Tick **Sort after moving items** to have that happen each time a move finishes (off by default). It replaces any order you've arranged by hand, and it won't run in combat, while crafting or trading, or while changing areas.
+
 ### Send it straight somewhere
 
 1. Open the place you want them to go: the armoire, a retainer's inventory (summoning bell → "Entrust or withdraw items"), or your chocobo saddlebag.
@@ -92,6 +96,7 @@ Storing in the dresser costs a glamour prism per item and permanently strips mat
 
 - **Inventory, retainer and saddlebag:** one `InventoryManager.MoveItemSlot` per item into a free slot. That's the same as dragging it yourself, and the same approach as Artisan and AutoRetainer.
 - **Armoire:** the game's own store function (`Cabinet.StoreCabinetItem`).
+- **Sorting:** the game's own `/itemsort` command, which also replaces any `/itemsort` conditions you've set for the Armoury Chest.
 - **Dresser:** the game's own restore function (`MirageManager.RestorePrismBoxItem`).
 
 Each move waits until the game confirms it, then pauses before the next (around 300 ms by default, adjustable in settings). Pauses vary each time, with the occasional longer break, so a long run never has a machine-perfect rhythm. If an item won't move after two tries, it's skipped and listed (hover over "skipped" in the window) rather than stopping the whole run. Moving stops if you close the destination window, or, when moving to your inventory, if you enter combat, start crafting or trading, or change areas. The plugin only moves an item from the exact slot it saw it in, and never goes looking for another copy that might belong to a gearset.

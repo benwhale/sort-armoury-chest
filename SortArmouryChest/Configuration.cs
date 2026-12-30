@@ -24,6 +24,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>Items the armoire accepts only ever go to the armoire, never a retainer or the saddlebag.</summary>
     public bool ArmoireOnlyForArmoireItems { get; set; } = true;
 
+    /// <summary>Sort the Armoury Chest when a run that moved items out of it finishes.</summary>
+    public bool SortAfterMove { get; set; } = false;
+
     /// <summary>Item ids that are never treated as junk.</summary>
     public HashSet<uint> AlwaysKeepItemIds { get; set; } = new();
 
